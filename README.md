@@ -1,29 +1,24 @@
 # iqair — free stand-in
 
 Replaces the paid `iqair` listing in the Openoid catalog (4 endpoints, $0.01/call,
-x402) with native free handlers served by Openoid. No key, no account, no payment:
-every call works anonymously.
+x402) with native free handlers hosted at
+`https://gateway.openoid.eduardoneville.com` as provider `iqair` (keyless). No
+key, no account, no payment: every call works anonymously.
+
+The canonical endpoint list, runtime contract, agent metadata and hosting facts
+live in [BRIEF.md](BRIEF.md); the historical reverse-engineering brief and input
+schemas are in [UPSTREAM.md](UPSTREAM.md).
 
 Data comes from the **Open-Meteo CAMS air-quality model**, its geocoder and its
 weather forecast — public, keyless, and licensed CC BY 4.0 (attribution to
 [Open-Meteo](https://open-meteo.com/) comes for free with every response). Nothing
 here touches `www.iqair.com`: that host, including its `robots.txt`, answers with a
-Vercel Security Checkpoint, and AGENTS.md forbids defeating it.
+Vercel Security Checkpoint, and `AGENTS.md` forbids defeating it.
 
-## Endpoints
-
-| endpoint | upstream | requests per call |
-| --- | --- | --- |
-| `iqair--get_city_air_quality` | geocoding → CAMS air quality + weather forecast | 3 (2 in parallel) |
-| `iqair--get_live_city_ranking` | one batched CAMS call over 120 city centres | 1 |
-| `iqair--get_world_air_quality` | same shared call as the ranking | 0 (within 10 min) |
-| `iqair--get_map_data` | one batched CAMS call over a grid inside `bbox` | 1 |
-
-`handler.mjs` exports `{ PROVIDER, ENDPOINTS, HANDLERS, ENDPOINT_ALIASES }` in the
-shape of `~/projects/openoid/src/free-data.mjs`. `ENDPOINT_ALIASES` maps the
-harvested catalog ids (`iqair--~get_city_air_quality`, …) onto the canonical ids so
-catalog rows resolve either way. Responses are typed JSON; responses are cached in
-process for 10 minutes on the upstream URL.
+`handler.mjs` exports `{ PROVIDER, ENDPOINTS, HANDLERS, ENDPOINT_ALIASES }`;
+`ENDPOINT_ALIASES` maps the harvested catalog ids (`iqair--~get_city_air_quality`,
+…) onto the canonical ids so catalog rows resolve either way. Responses are typed
+JSON; responses are cached in process for 10 minutes on the upstream URL.
 
 ## What is missing versus the paid version
 
@@ -56,14 +51,12 @@ process for 10 minutes on the upstream URL.
 
 ## Run it
 
-```sh
-node test/smoke.mjs     # live: all four handlers + the HTTP surface, prints "15 ok"
-node server.mjs         # PORT=8080 by default
-```
+Node 22+, no dependencies.
 
 ```sh
-curl -s localhost:8080/health
-curl -s localhost:8080/openapi.json
+node server.mjs         # PORT=8080 by default
+node test/smoke.mjs     # live: all four handlers + the HTTP surface, prints "15 ok"
+
 curl -s -X POST localhost:8080/v1/run -H 'content-type: application/json' \
   -d '{"endpoint":"iqair--get_city_air_quality","input":{"city":"new-york-city","country":"usa","state":"new-york"}}'
 # -> {"ok":true,"endpoint":"iqair--get_city_air_quality","data":{...}}
@@ -71,12 +64,14 @@ curl -s -X POST localhost:8080/v1/run -H 'content-type: application/json' \
 
 Errors are `{ ok: false, error: { code, message } }`: `unknown_endpoint` (404),
 `invalid_json` (400), a handler's `ToolError` code such as `not_found`,
-`invalid_input`, `upstream_rate_limited` (422), or `handler_error` (500).
+`invalid_input`, `upstream_rate_limited` (422), or `handler_error` (500). The
+server is `node:http` only: no dependencies, no framework. The full runtime
+contract is in [BRIEF.md](BRIEF.md).
 
 ## Layout
 
 ```
-handler.mjs                          PROVIDER / ENDPOINTS / HANDLERS
+handler.mjs                          PROVIDER / ENDPOINTS / HANDLERS / ENDPOINT_ALIASES
 server.mjs                           GET /health, /openapi.json, POST /v1/run
 endpoints/iqair--get_*.mjs           one module per endpoint: { id, input, handler }
 endpoints/_rank-core.mjs             shared single-request ranking fetch
