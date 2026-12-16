@@ -56,6 +56,7 @@ Node 22+, no dependencies.
 ```sh
 node server.mjs         # PORT=8080 by default
 node test/smoke.mjs     # live: all four handlers + the HTTP surface, prints "15 ok"
+node test/contract.mjs  # offline: HTTP contract + input schema validation, no upstream calls
 
 curl -s -X POST localhost:8080/v1/run -H 'content-type: application/json' \
   -d '{"endpoint":"iqair--get_city_air_quality","input":{"city":"new-york-city","country":"usa","state":"new-york"}}'
@@ -64,9 +65,11 @@ curl -s -X POST localhost:8080/v1/run -H 'content-type: application/json' \
 
 Errors are `{ ok: false, error: { code, message } }`: `unknown_endpoint` (404),
 `invalid_json` (400), a handler's `ToolError` code such as `not_found`,
-`invalid_input`, `upstream_rate_limited` (422), or `handler_error` (500). The
-server is `node:http` only: no dependencies, no framework. The full runtime
-contract is in [BRIEF.md](BRIEF.md).
+`invalid_input`, `upstream_rate_limited` (422), or `handler_error` (500). Every
+input is validated against `ENDPOINTS[].input` before any handler or upstream
+call runs, so a schema violation is `invalid_json` (400) naming the offending
+field. The server is `node:http` only: no dependencies, no framework. The full
+runtime contract is in [BRIEF.md](BRIEF.md).
 
 ## Layout
 
@@ -77,5 +80,7 @@ endpoints/iqair--get_*.mjs           one module per endpoint: { id, input, handl
 endpoints/_rank-core.mjs             shared single-request ranking fetch
 data/cities.mjs                      120 city centres with brief-style slugs
 lib/http.mjs                         getJson/getText, User-Agent, 10 min cache, ToolError
+lib/schema.mjs                       validateInput over the ENDPOINTS[].input schema subset
 test/smoke.mjs                       live smoke test, exits 0 and prints "N ok"
+test/contract.mjs                    offline contract test, exits 0 and prints "N ok"
 ```
