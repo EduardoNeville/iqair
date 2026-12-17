@@ -18,7 +18,10 @@ Vercel Security Checkpoint, and `AGENTS.md` forbids defeating it.
 `handler.mjs` exports `{ PROVIDER, ENDPOINTS, HANDLERS, ENDPOINT_ALIASES }`;
 `ENDPOINT_ALIASES` maps the harvested catalog ids (`iqair--~get_city_air_quality`,
 …) onto the canonical ids so catalog rows resolve either way. Responses are typed
-JSON; responses are cached in process for 10 minutes on the upstream URL.
+JSON; responses are cached in process for 10 minutes on the upstream URL, with
+single-flight coalescing of concurrent identical upstream requests and an 8 s
+per-fetch timeout budget that keeps every handler under the gateway's 25 s
+request ceiling.
 
 ## What is missing versus the paid version
 
@@ -79,8 +82,9 @@ server.mjs                           GET /health, /openapi.json, POST /v1/run
 endpoints/iqair--get_*.mjs           one module per endpoint: { id, input, handler }
 endpoints/_rank-core.mjs             shared single-request ranking fetch
 data/cities.mjs                      120 city centres with brief-style slugs
-lib/http.mjs                         getJson/getText, User-Agent, 10 min cache, ToolError
+lib/http.mjs                         getJson/getText, User-Agent, 10 min cache, single-flight, streamed 2 MB cap, ToolError
 lib/schema.mjs                       validateInput over the ENDPOINTS[].input schema subset
 test/smoke.mjs                       live smoke test, exits 0 and prints "N ok"
 test/contract.mjs                    offline contract test, exits 0 and prints "N ok"
+test/http.mjs                        offline upstream-client checks, no upstream calls
 ```

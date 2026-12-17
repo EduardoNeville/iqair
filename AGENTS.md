@@ -12,6 +12,7 @@ lists the measured gaps vs the paid listing.
 - `node --check handler.mjs server.mjs endpoints/*.mjs lib/*.mjs data/*.mjs` — syntax check changed files
 - `node test/smoke.mjs` — live Open-Meteo smoke test (handlers + HTTP surface); must exit 0 and print `15 ok`
 - `node test/contract.mjs` — offline contract test (no upstream); HTTP surface, OpenAPI document and input schema
+- `node test/http.mjs` — offline upstream-client check (single-flight, bounded cache, timeout/cap/error typing)
 - `node server.mjs` — run locally (`PORT=8080 HOST=0.0.0.0`; override `PORT` to avoid clashes)
 - Contract spot check while running: `GET /health`, `GET /openapi.json`, one `POST /v1/run`
 

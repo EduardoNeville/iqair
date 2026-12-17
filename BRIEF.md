@@ -37,9 +37,9 @@ live in `UPSTREAM.md` and the gateway `/v1/inspect`).
 - `GET /health` → `{"ok":true,"endpoints":4}` (no provider field)
 - `GET /openapi.json` → OpenAPI 3.1; one `POST /v1/<endpoint-id>` path per endpoint with its full input schema (the runtime route is still `POST /v1/run`)
 - `POST /v1/run` `{"endpoint":"<id>","input":{…}}` → `200 {"ok":true,"endpoint":"<canonical id>","data":{…}}` or `{"ok":false,"error":{"code","message"}}`; `~` aliases are resolved and echoed as the canonical id
-- status map: `400 invalid_json` (bad body/input), `404 unknown_endpoint`, `404 not_found` (unknown route), `405 method_not_allowed`, `413 payload_too_large` (body > 256 KB), `422` handler `ToolError` codes (`invalid_input`, `not_found`, `upstream_rate_limited`, `upstream_unreachable`, `upstream_error`, `upstream_invalid`), `500 handler_error` (unexpected error or 30 s handler timeout)
-- body limit 256 KB; handler timeout 30 s; per-fetch upstream timeout 20 s, 2 MB body cap
-- pacing/cache: 10 min in-process cache keyed by upstream URL, max 128 entries, expired entries dropped lazily; one upstream request per handler call except `get_city_air_quality` (geocode + CAMS air quality + weather, 2 in parallel); `get_live_city_ranking` and `get_world_air_quality` share one batched CAMS call over the 120 city centres; `get_map_data` makes one batched CAMS call over the requested grid
+- status map: `400 invalid_json` (bad body/input), `404 unknown_endpoint`, `404 not_found` (unknown route), `405 method_not_allowed`, `413 payload_too_large` (body > 256 KB), `422` handler `ToolError` codes (`invalid_input`, `not_found`, `upstream_rate_limited`, `upstream_unreachable`, `upstream_error`, `upstream_invalid`), `500 handler_error` (unexpected error or 20 s handler timeout)
+- body limit 256 KB; handler timeout 20 s; per-fetch upstream timeout 8 s, streamed 2 MB body cap
+- pacing/cache: 10 min in-process cache keyed by upstream URL, max 128 entries, expired entries dropped lazily; concurrent identical upstream URLs are coalesced single-flight; one upstream request per handler call except `get_city_air_quality` (geocode + CAMS air quality + weather, 2 in parallel); `get_live_city_ranking` and `get_world_air_quality` share one batched CAMS call over the 120 city centres; `get_map_data` makes one batched CAMS call over the requested grid; worst-case handler budget is 16 s for `get_city_air_quality` (8 s geocode + 8 s parallel air quality/weather), under the gateway's 25 s request timeout
 
 ## Upstream
 

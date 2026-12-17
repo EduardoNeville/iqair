@@ -8,7 +8,7 @@ import { PROVIDER, ENDPOINTS, HANDLERS, ENDPOINT_ALIASES } from "./handler.mjs";
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8080;
 const HOST = process.env.HOST || "0.0.0.0";
 const BODY_LIMIT = 256 * 1024;
-const HANDLER_TIMEOUT_MS = 30_000;
+const HANDLER_TIMEOUT_MS = 20_000;
 const RUN_NOTE = "Runtime entry point: POST /v1/run { endpoint, input }. The per-endpoint paths below document each input schema.";
 // One row per endpoint drives both the input schema check and the handler call,
 // so the two can never drift apart.
@@ -27,7 +27,7 @@ const fail = (res, status, code, message) => send(res, status, { ok: false, erro
 const crash = (res, err) => {
   console.error("handler error:", err);
   const timedOut = err?.name === "TimeoutError";
-  fail(res, 500, "handler_error", timedOut ? "handler timed out after 30s" : "handler failed");
+  fail(res, 500, "handler_error", timedOut ? "handler timed out after 20s" : "handler failed");
 };
 
 const readBody = (req) =>
@@ -60,7 +60,7 @@ const readBody = (req) =>
 // A handler that never settles must not hold the socket open forever.
 const timeout = () =>
   new Promise((_, reject) => {
-    setTimeout(() => reject(new Error("handler timed out")), HANDLER_TIMEOUT_MS).unref();
+    setTimeout(() => reject(Object.assign(new Error("handler timed out"), { name: "TimeoutError" })), HANDLER_TIMEOUT_MS).unref();
   });
 
 async function run(req, res) {
