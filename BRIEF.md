@@ -62,6 +62,7 @@ None. Keyless; no API key, account or environment variable.
 ## Verification
 
 - `node test/smoke.mjs` → live Open-Meteo, all four handlers plus the HTTP surface; prints `15 ok` (measured 2026-12-15) and exits 0
+- `node test/contract.mjs` → offline contract check (no upstream): `/health` body, the OpenAPI document against `ENDPOINTS`, the status map (400/404/405/413) and input schema validation; exits 0
 - contract check (server running on port 8080):
   - `curl -s localhost:8080/health` → `{"ok":true,"endpoints":4}`
   - `curl -s localhost:8080/openapi.json` → OpenAPI JSON with 4 `/v1/<id>` paths
